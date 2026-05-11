@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>无人机实时监控与空域管理系统</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-cyan"></div>
+    <div class="bg-orb orb-emerald"></div>
+    <div class="bg-orb orb-amber"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-scan"></div>
+
+    <section id="loginView" class="login-screen">
+      <div class="login-brand">
+        <p class="eyebrow">实时监控 · 空域管控 · 安全登录</p>
+        <h1>无人机实时监控与空域管理系统</h1>
+        <p class="login-copy">
+          连接真实数据库和后端接口，统一管理无人机、空域、飞行日志和实时位置。
+        </p>
+        <div class="login-badges">
+          <span class="chip chip-info">实时接入</span>
+          <span class="chip chip-success">真实数据</span>
+          <span class="chip chip-neutral">中文界面</span>
+        </div>
+        <div class="login-features">
+          <div class="feature-card">
+            <strong>实时态势</strong>
+            <span>空域与位置同步刷新</span>
+          </div>
+          <div class="feature-card">
+            <strong>空域预警</strong>
+            <span>禁飞与限飞自动识别</span>
+          </div>
+          <div class="feature-card">
+            <strong>真实数据</strong>
+            <span>全部来自后端与 MySQL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel login-panel">
+        <div class="panel-title">
+          <div>
+            <h2>系统登录</h2>
+            <p>请输入账号后进入监控控制台</p>
+          </div>
+        </div>
+        <form id="loginForm" class="login-form">
+          <label>
+            <span>账号</span>
+            <input id="loginUsername" type="text" autocomplete="username" placeholder="请输入账号" value="admin" />
+          </label>
+          <label>
+            <span>密码</span>
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码" />
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">登录进入系统</button>
+         
+          <p id="loginError" class="form-error hidden"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="appView" class="app-shell hidden">
+      <div class="app-frame">
+        <aside class="sidebar panel">
+          <div class="sidebar-brand">
+            <p class="eyebrow">无人机指挥中心</p>
+            <h1>空域管理平台</h1>
+            <p>真实接口驱动的监控台，统一管理无人机、空域、位置和飞行日志。</p>
+          </div>
+
+          <div class="sidebar-user">
+            <span class="user-chip" id="currentUserChip">未登录</span>
+            <span class="chip chip-info" id="apiState">未连接</span>
+          </div>
+
+          <nav class="sidebar-nav" aria-label="页面导航">
+            <a href="#overview" data-section="all" class="nav-active">全部内容</a>
+            <a href="#overview" data-section="overview">总览</a>
+            <a href="#warningSection" data-section="warning">空域预警</a>
+            <a href="#droneSection" data-section="drone">无人机管理</a>
+            <a href="#airspaceSection" data-section="airspace">空域管理</a>
+            <a href="#positionSection" data-section="position">实时上报</a>
+            <a href="#flightSection" data-section="flight">飞行日志</a>
+          </nav>
+
+          <div class="sidebar-card">
+            <span>当前状态</span>
+            <strong>实时同步中</strong>
+            <p>页面数据来自后端接口与 MySQL，刷新后自动更新。</p>
+          </div>
+
+          <div class="sidebar-actions">
+            <button class="btn btn-secondary" id="refreshBtn">立即刷新</button>
+            <button class="btn btn-primary" id="newPositionBtn">上报位置</button>
+            <button class="btn btn-ghost" id="logoutBtn">退出登录</button>
+          </div>
+        </aside>
+
+        <main class="workspace">
+          <header class="workspace-hero panel" id="overviewSection">
+            <div>
+              <p class="eyebrow">实时监控 · 空域管理 · 飞行留痕</p>
+              <h2>无人机实时监控与空域管理系统</h2>
+              <p class="subtitle">基于真实接口与 MySQL 数据，统一展示无人机状态、空域告警和飞行日志。</p>
+            </div>
+            <div class="workspace-hero-actions">
+              <span class="chip chip-success">中文界面</span>
+              <span class="chip chip-neutral">真实数据</span>
+              <span class="chip chip-warning">删除弹窗已定制</span>
+            </div>
+          </header>
+
+          <section class="panel hero-card" id="overview">
+            <div class="hero-copy">
+              <span class="chip chip-success">运行概览</span>
+              <h2>欢迎进入监控驾驶舱</h2>
+              <p>支持无人机、空域、飞行日志和实时位置的管理。删除操作使用自定义 UI 弹窗二次确认，避免误删。</p>
+              <div class="hero-stats" id="summaryCards"></div>
+            </div>
+            <div class="hero-map">
+              <div class="panel-title">
+                <div>
+                  <h3>实时态势图</h3>
+                  <p>空域多边形与最新位置的可视化展示</p>
+                </div>
+                <span class="legend">
+                  <i class="legend-forbidden"></i>禁飞
+                  <i class="legend-limited"></i>限飞
+                  <i class="legend-allowed"></i>可飞
+                </span>
+              </div>
+              <svg id="mapSvg" viewBox="0 0 1000 560" role="img" aria-label="实时态势图"></svg>
+            </div>
+          </section>
+
+          <section class="panel section-card" id="warningSection" data-section-panel="warning">
+            <div class="panel-title">
+              <div>
+                <h3>空域预警</h3>
+                <p>基于最新位置与空域多边形的碰撞判断</p>
+              </div>
+              <span class="chip chip-danger" id="warningCountChip">0 条预警</span>
+            </div>
+            <div id="warningList" class="warning-list empty-box"></div>
+          </section>
+
+          <section class="panel split-grid section-card" id="managementSection">
+            <div class="module-card panel" id="droneSection" data-section-panel="drone">
+              <div class="panel-title">
+                <div>
+                  <h3>无人机管理</h3>
+                  <p>新增、编辑、删除无人机信息</p>
+                </div>
+                <span class="chip chip-neutral">全部中文文案</span>
+              </div>
+              <form class="form-grid" id="droneForm">
+                <input type="hidden" id="droneIdField" />
+                <label>
+                  <span>无人机编号</span>
+                  <input id="droneCodeField" type="text" placeholder="例如 UAV-1004" required />
+                </label>
+                <label>
+                  <span>型号</span>
+                  <input id="droneModelField" type="text" placeholder="例如 大疆 Mavic 3" required />
+                </label>
+                <label>
+                  <span>机主姓名</span>
+                  <input id="droneOwnerField" type="text" placeholder="请输入机主姓名" required />
+                </label>
+                <label>
+                  <span>联系方式</span>
+                  <input id="droneContactField" type="text" placeholder="请输入联系方式" required />
+                </label>
+                <label class="span-2">
+                  <span>状态</span>
+                  <select id="droneStatusField">
+                    <option value="ACTIVE">启用</option>
+                    <option value="INACTIVE">停用</option>
+                  </select>
+                </label>
+                <div class="form-actions span-2">
+                  <button class="btn btn-primary" type="submit" id="droneSubmitBtn">保存无人机</button>
+                  <button class="btn btn-ghost" type="button" id="droneResetBtn">清空表单</button>
+                </div>
+              </form>
+              <div class="table-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>编号</th>
+                      <th>型号</th>
+                      <th>机主</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="droneTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="module-card panel" id="airspaceSection" data-section-panel="airspace">
+              <div class="panel-title">
+                <div>
+                  <h3>空域管理</h3>
+                  <p>维护禁飞、限飞与可飞空域</p>
+                </div>
+                <span class="chip chip-info">GeoJSON 坐标数组</span>
+              </div>
+              <form class="form-grid" id="airspaceForm">
+                <input type="hidden" id="airspaceIdField" />
+                <label>
+                  <span>空域名称</span>
+                  <input id="airspaceNameField" type="text" placeholder="例如 市中心禁飞区" required />
+                </label>
+                <label>
+                  <span>空域类型</span>
+                  <select id="airspaceTypeField">
+                    <option value="FORBIDDEN">禁飞</option>
+                    <option value="LIMITED">限飞</option>
+                    <option value="ALLOWED">可飞</option>
+                  </select>
+                </label>
+                <label class="span-2">
+                  <span>多边形坐标</span>
+                  <textarea id="airspacePolygonField" rows="5" placeholder='例如 [[116.3,39.8],[116.4,39.8],[116.4,39.9],[116.3,39.9]]' required></textarea>
+                </label>
+                <label class="span-2">
+                  <span>说明</span>
+                  <textarea id="airspaceDescField" rows="3" placeholder="请输入空域说明"></textarea>
+                </label>
+                <div class="form-actions span-2">
+                  <button class="btn btn-primary" type="submit" id="airspaceSubmitBtn">保存空域</button>
+                  <button class="btn btn-ghost" type="button" id="airspaceResetBtn">清空表单</button>
+                </div>
+              </form>
+              <div class="table-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>名称</th>
+                      <th>类型</th>
+                      <th>说明</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="airspaceTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel split-grid section-card" id="realtimeSection">
+            <div class="module-card panel" id="positionSection" data-section-panel="position">
+              <div class="panel-title">
+                <div>
+                  <h3>实时位置上报</h3>
+                  <p>插入真实位置记录后，系统会立即刷新态势</p>
+                </div>
+                <span class="chip chip-warning">写入数据库</span>
+              </div>
+              <form class="form-grid" id="positionForm">
+                <label>
+                  <span>无人机编号</span>
+                  <input id="positionDroneField" type="text" placeholder="例如 UAV-1001" required />
+                </label>
+                <label>
+                  <span>纬度</span>
+                  <input id="positionLatField" type="number" step="0.000001" placeholder="39.900000" required />
+                </label>
+                <label>
+                  <span>经度</span>
+                  <input id="positionLngField" type="number" step="0.000001" placeholder="116.360000" required />
+                </label>
+                <label>
+                  <span>高度（米）</span>
+                  <input id="positionAltField" type="number" step="0.1" placeholder="128.5" required />
+                </label>
+                <label>
+                  <span>速度（m/s）</span>
+                  <input id="positionSpeedField" type="number" step="0.1" placeholder="12.4" required />
+                </label>
+                <label>
+                  <span>航向（度）</span>
+                  <input id="positionHeadingField" type="number" step="1" placeholder="45" required />
+                </label>
+                <label>
+                  <span>时间</span>
+                  <input id="positionTimeField" type="datetime-local" required />
+                </label>
+                <label>
+                  <span>是否有效</span>
+                  <select id="positionValidField">
+                    <option value="true">有效</option>
+                    <option value="false">无效</option>
+                  </select>
+                </label>
+                <div class="form-actions span-2">
+                  <button class="btn btn-primary" type="submit">上报位置</button>
+                </div>
+              </form>
+              <div class="table-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>无人机</th>
+                      <th>坐标</th>
+                      <th>高度</th>
+                      <th>时间</th>
+                    </tr>
+                  </thead>
+                  <tbody id="positionTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="module-card panel" id="flightSection" data-section-panel="flight">
+              <div class="panel-title">
+                <div>
+                  <h3>飞行日志</h3>
+                  <p>记录起降时间、飞行时长与所属空域</p>
+                </div>
+                <span class="chip chip-neutral">最新 20 条</span>
+              </div>
+              <form class="form-grid" id="flightForm">
+                <label>
+                  <span>无人机编号</span>
+                  <input id="flightDroneField" type="text" placeholder="例如 UAV-1002" required />
+                </label>
+                <label>
+                  <span>空域编号</span>
+                  <input id="flightAreaField" type="number" step="1" placeholder="例如 2" />
+                </label>
+                <label>
+                  <span>起飞时间</span>
+                  <input id="flightStartField" type="datetime-local" required />
+                </label>
+                <label>
+                  <span>降落时间</span>
+                  <input id="flightEndField" type="datetime-local" required />
+                </label>
+                <label>
+                  <span>状态</span>
+                  <select id="flightStatusField">
+                    <option value="COMPLETED">完成</option>
+                    <option value="ABORTED">中止</option>
+                  </select>
+                </label>
+                <div class="form-actions span-2">
+                  <button class="btn btn-primary" type="submit">新增日志</button>
+                </div>
+              </form>
+              <div class="table-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>无人机</th>
+                      <th>时长</th>
+                      <th>空域</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="flightTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </section>
+
+    <div class="modal-overlay hidden" id="deleteModal">
+      <div class="modal-card">
+        <div class="modal-icon">!</div>
+        <h3 id="deleteModalTitle">确认删除</h3>
+        <p id="deleteModalDesc">删除后将无法恢复，请确认是否继续。</p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="deleteCancelBtn">取消</button>
+          <button class="btn btn-danger" id="deleteConfirmBtn">确认删除</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastHost"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

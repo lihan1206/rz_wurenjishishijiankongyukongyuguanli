@@ -1,0 +1,45 @@
+CREATE TABLE IF NOT EXISTS drones (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    drone_id VARCHAR(50) NOT NULL,
+    model VARCHAR(50) NOT NULL,
+    owner_name VARCHAR(100) NOT NULL,
+    owner_contact VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_drones_drone_id (drone_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS airspaces (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    polygon_json LONGTEXT NOT NULL,
+    description LONGTEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS flight_logs (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    drone_id VARCHAR(50) NOT NULL,
+    start_time DATETIME NOT NULL,
+    end_time DATETIME NOT NULL,
+    duration INT NOT NULL,
+    area_id BIGINT NULL,
+    status VARCHAR(20) NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS realtime_positions (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    drone_id VARCHAR(50) NOT NULL,
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    altitude DOUBLE NOT NULL,
+    speed DOUBLE NOT NULL,
+    heading DOUBLE NOT NULL,
+    timestamp DATETIME NOT NULL,
+    is_valid TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
